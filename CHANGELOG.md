@@ -1,5 +1,18 @@
 # Change Log
 
+## [1.0.2] - 2026-10-07
+
+### Function
+- CI release workflow: tag-triggered GitHub Actions that build the Rust native module, bundle, package the VSIX, and create a GitHub Release
+- Repository renamed to [0rhxPlayer-VSC](https://github.com/RinCynar/0rhxPlayer-VSC): frees the main repository name for the Desktop / Android projects; `package.json` repository, README links, and git remote updated in sync (GitHub redirects the old address, so old links still work)
+- Native module rebuilt: `build/win32-x64.node` previously lagged behind the last change to `player.rs`; now recompiled from the latest source, so the 1.0.2 VSIX carries a native binary matching the source
+- Native crate version aligned with the extension version (1.0.2)
+
+### Fix
+- README install instructions version updated to `release-1.0.2.vsix`
+
+---
+
 ## [1.0.1] - 2026-08-10
 
 ### Function
