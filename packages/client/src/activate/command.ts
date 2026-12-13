@@ -1,9 +1,9 @@
 import { IPC, MultiStepInput, STATE } from "../utils/index.js";
 import { QueueProvider } from "../treeview/index.js";
-import { SPEED_KEY, VOLUME_KEY } from "../constant/index.js";
+import { CONF, SETTING_SPEED, SETTING_VOLUME, SPEED_SETTING, VOLUME_SETTING } from "../constant/index.js";
 import { BUTTON_MANAGER } from "../manager/index.js";
 import type { ExtensionContext } from "vscode";
-import { commands } from "vscode";
+import { commands, ConfigurationTarget } from "vscode";
 import i18n from "../i18n/index.js";
 
 export function initCommand(context: ExtensionContext): void {
@@ -24,6 +24,9 @@ export function initCommand(context: ExtensionContext): void {
 
     commands.registerCommand("0rhxplayer.repeat", () => IPC.repeat(!STATE.repeat)),
 
+    // The 0rhxplayer.* settings are the source of truth for the initial value and
+    // for live changes via onDidChangeConfiguration. The legacy globalState
+    // VOLUME_KEY/SPEED_KEY constants are no longer used for the server spawn env.
     commands.registerCommand(
       "0rhxplayer.volume",
       () =>
@@ -32,13 +35,13 @@ export function initCommand(context: ExtensionContext): void {
             title: i18n.word.volume,
             step: 1,
             totalSteps: 1,
-            value: `${context.globalState.get(VOLUME_KEY, 85)}`,
+            value: `${SETTING_VOLUME()}`,
             prompt: `${i18n.sentence.hint.volume} (0~100)`,
           });
           if (/^[1-9]\d$|^\d$|^100$/.exec(levelS)) {
             const level = parseInt(levelS);
             IPC.volume(level);
-            await context.globalState.update(VOLUME_KEY, level);
+            await CONF().update(VOLUME_SETTING, level, ConfigurationTarget.Global);
           }
           return input.stay();
         }),
@@ -52,13 +55,13 @@ export function initCommand(context: ExtensionContext): void {
             title: i18n.word.speed,
             step: 1,
             totalSteps: 1,
-            value: `${context.globalState.get(SPEED_KEY, 1)}`,
+            value: `${SETTING_SPEED()}`,
             prompt: i18n.sentence.hint.speed,
           });
           const speed = parseFloat(speedS);
           if (!isNaN(speed)) {
             IPC.speed(speed);
-            await context.globalState.update(SPEED_KEY, speed);
+            await CONF().update(SPEED_SETTING, speed, ConfigurationTarget.Global);
           }
           return input.stay();
         }),

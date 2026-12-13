@@ -18,12 +18,12 @@ const html = `<!DOCTYPE html>
     #lyric { display: flex; flex-direction: column; padding: 45% 12px 45% 12px; }
     .line { padding: 6px 0; opacity: 0.45; line-height: 1.45; transition: opacity 0.25s ease; }
     .line.active { opacity: 1; }
-    .ori { font-size: 14px; color: var(--vscode-foreground); }
+    .ori { font-size: var(--lyric-font, 14px); color: var(--vscode-foreground); }
     .line.active .ori { color: var(--vscode-textLink-foreground); font-weight: 600; }
     /* Karaoke: sung chars at/before the tick index are bright, later chars are dimmed. */
     .line.active .ori .k-on { color: var(--vscode-textLink-foreground); font-weight: 600; }
     .line.active .ori .k-off { color: var(--vscode-foreground); opacity: 0.4; }
-    .tra { display: block; font-size: 12px; opacity: 0.55; color: var(--vscode-foreground); }
+    .tra { display: block; font-size: calc(var(--lyric-font, 14px) * 0.85); opacity: 0.55; color: var(--vscode-foreground); }
     .empty { padding: 24px; text-align: center; color: var(--vscode-descriptionForeground); }
   </style>
 </head>
@@ -129,6 +129,12 @@ const html = `<!DOCTYPE html>
           if (typeof data.idx === "number" && typeof data.char === "number" && data.idx === current) {
             renderActiveKaraoke(data.char);
           }
+        } else if (data.command === "font") {
+          // The CSS variable propagates to existing and future .ori/.tra text
+          // without rebuilding the DOM, so the active line and karaoke spans survive.
+          if (typeof data.size === "number") {
+            container.style.setProperty("--lyric-font", data.size + "px");
+          }
         }
       });
       vscode.postMessage({ command: "init" });
@@ -146,6 +152,8 @@ export class LyricViewProvider implements WebviewViewProvider {
 
   private static _lastChar = -1;
 
+  private static _fontSize?: number;
+
   resolveWebviewView(view: WebviewView): void {
     view.webview.options = { enableScripts: true };
     view.webview.html = html;
@@ -157,6 +165,9 @@ export class LyricViewProvider implements WebviewViewProvider {
       if (LyricViewProvider._lastChar >= 0) {
         view.webview.postMessage({ command: "char", idx: LyricViewProvider._lastIdx, char: LyricViewProvider._lastChar });
       }
+    }
+    if (LyricViewProvider._fontSize !== undefined) {
+      view.webview.postMessage({ command: "font", size: LyricViewProvider._fontSize });
     }
   }
 
@@ -174,5 +185,10 @@ export class LyricViewProvider implements WebviewViewProvider {
     LyricViewProvider._lastIdx = idx;
     LyricViewProvider._lastChar = char;
     LyricViewProvider._view?.webview.postMessage({ command: "char", idx, char });
+  }
+
+  static fontSize(size: number): void {
+    LyricViewProvider._fontSize = size;
+    LyricViewProvider._view?.webview.postMessage({ command: "font", size });
   }
 }

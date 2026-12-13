@@ -1,8 +1,9 @@
 import { IPC, MultiStepInput, STATE } from "../utils/index.js";
 import { BUTTON_MANAGER } from "../manager/index.js";
+import { CONF, LYRIC_DELAY_SETTING, SETTING_LYRIC_DELAY } from "../constant/index.js";
 import type { ExtensionContext } from "vscode";
 import type { InputStep } from "../utils/index.js";
-import { commands } from "vscode";
+import { commands, ConfigurationTarget } from "vscode";
 import i18n from "../i18n/index.js";
 
 export function initStatusBar(context: ExtensionContext): void {
@@ -48,8 +49,17 @@ export function initStatusBar(context: ExtensionContext): void {
       });
 
       async function inputDelay(input: MultiStepInput): Promise<InputStep> {
-        const delay = await input.showInputBox({ title, step: 2, totalSteps, prompt: i18n.sentence.hint.lyricDelay });
-        if (/^-?[0-9]+([.]{1}[0-9]+){0,1}$/.test(delay)) IPC.lyricDelay(parseFloat(delay));
+        const delay = await input.showInputBox({
+          title,
+          step: 2,
+          totalSteps,
+          value: `${SETTING_LYRIC_DELAY()}`,
+          prompt: i18n.sentence.hint.lyricDelay,
+        });
+        if (/^-?[0-9]+([.]{1}[0-9]+){0,1}$/.test(delay)) {
+          IPC.lyricDelay(parseFloat(delay));
+          await CONF().update(LYRIC_DELAY_SETTING, parseFloat(delay), ConfigurationTarget.Global);
+        }
         return input.stay();
       }
     }),

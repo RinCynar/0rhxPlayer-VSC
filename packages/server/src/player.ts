@@ -152,8 +152,10 @@ class NativePlayer extends PlayerBase {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     this.#native = <NativeModule>require(buildPath);
     this.#player = this.#native.playerNew();
-    const volume = parseInt(process.env["CM_VOLUME"] || "85", 10);
-    const speed = parseFloat(process.env["CM_SPEED"] || "1");
+    // The client sends the configured volume/speed over IPC right after connect,
+    // so the native player starts with the literal defaults here.
+    const volume = 85;
+    const speed = 1;
     this.#native.playerSetVolume(this.#player, volume);
     this.#native.playerSetSpeed(this.#player, speed);
 

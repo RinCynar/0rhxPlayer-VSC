@@ -1,6 +1,6 @@
 import { BUTTON_MANAGER } from "../manager/index.js";
 import { IPC, LyricType, LyricViewProvider, STATE, defaultLyric } from "../utils/index.js";
-import { NATIVE_MODULE, SETTING_DIR, SPEED_KEY, VOLUME_KEY } from "../constant/index.js";
+import { NATIVE_MODULE, SETTING_DIR, SETTING_LYRIC_DELAY, SETTING_SPEED, SETTING_VOLUME } from "../constant/index.js";
 import { IPCControl, IPCPlayer, IPCQueue, logFile } from "@0rhxplayer/shared";
 import type { IPCBroadcastMsg, IPCServerMsg } from "@0rhxplayer/shared";
 import { Uri, commands, window } from "vscode";
@@ -11,6 +11,14 @@ import { QueueProvider } from "../treeview/index.js";
 import { open } from "node:fs/promises";
 import { resolve } from "node:path";
 import { spawn } from "node:child_process";
+
+// Push the client's configured volume/speed/lyricDelay to the server over IPC.
+// The server applies them to the player and to STATE.lyric.delay after connect.
+const applySettings = (): void => {
+  IPC.volume(SETTING_VOLUME());
+  IPC.speed(SETTING_SPEED());
+  IPC.lyricDelay(SETTING_LYRIC_DELAY());
+};
 
 const ipcBHandler = (data: IPCBroadcastMsg) => {
   switch (data.t) {
@@ -92,6 +100,7 @@ export async function initIPC(context: ExtensionContext): Promise<void> {
   try {
     const firstTry = await IPC.connect(ipcHandler, ipcBHandler, 0);
     if (firstTry.includes(false)) throw Error;
+    applySettings();
     STATE.downInit(); // server ready (2/3)
   } catch {
     STATE.first = true;
@@ -107,13 +116,12 @@ export async function initIPC(context: ExtensionContext): Promise<void> {
         CM_PARENT_PID: process.pid.toString(),
         CM_SETTING_DIR: SETTING_DIR,
         CM_NATIVE_MODULE: NATIVE_MODULE,
-        CM_VOLUME: context.globalState.get(VOLUME_KEY, 85).toString(),
-        CM_SPEED: context.globalState.get(SPEED_KEY, 1).toString(),
       },
     }).unref();
     await errlogHandle.close();
     await IPC.connect(ipcHandler, ipcBHandler);
     STATE.master = true;
+    applySettings();
     STATE.downInit(); // server ready (2/3)
     readdir(SETTING_DIR, { withFileTypes: true })
       .then((dirents) =>

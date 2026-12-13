@@ -218,6 +218,30 @@
             ],
             "scope": "window",
             "type": "string"
+          },
+          "0rhxplayer.volume": {
+            "default": 85,
+            "markdownDescription": "%configuration.volume.markdownDescription%",
+            "scope": "window",
+            "type": "number"
+          },
+          "0rhxplayer.speed": {
+            "default": 1,
+            "markdownDescription": "%configuration.speed.markdownDescription%",
+            "scope": "window",
+            "type": "number"
+          },
+          "0rhxplayer.lyricDelay": {
+            "default": -1.0,
+            "markdownDescription": "%configuration.lyricDelay.markdownDescription%",
+            "scope": "window",
+            "type": "number"
+          },
+          "0rhxplayer.lyricFontSize": {
+            "default": 14,
+            "markdownDescription": "%configuration.lyricFontSize.markdownDescription%",
+            "scope": "window",
+            "type": "number"
           }
         },
         "title": "0rhxPlayer"
