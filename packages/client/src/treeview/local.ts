@@ -95,47 +95,63 @@ export class LocalProvider implements TreeDataProvider<Content> {
             paths.push(resolve(dir, dirent.name));
         }
 
-        const promises = paths.map(async (abspath) => {
-          const meta = await parseFile(abspath, { duration: true, skipCovers: true });
-          return { abspath, meta };
-        });
-
-        (await Promise.allSettled(promises))
-          .reduce<{ abspath: string; meta: IAudioMetadata }[]>((acc, res) => {
-            if (
-              res.status === "fulfilled" &&
-              res.value.meta.format.container &&
-              supportedType.has(res.value.meta.format.container) &&
-              !res.value.meta.format.codecProfile?.startsWith("AAC")
-            ) {
-              acc.push(res.value);
-            }
-            return acc;
-          }, [])
-          .forEach(({ abspath, meta: { common, format } }) => {
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            const filename = abspath.split(/[\\/]/).pop()!;
-            const item = {
-              filename,
-              abspath,
-              // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-              container: format.container!,
-              itemType: <const>"l",
-              name: common.title || filename,
-              alia: [],
-              id: 0,
-              al: { id: 0, name: common.album ?? "", picUrl: "" },
-              ar: (common.artists ?? [common.artist ?? ""]).map((name) => ({ name, id: 0 })),
-              dt: format.duration ? format.duration * 1000 : 480000,
-              mv: undefined,
-            };
-
-            items.push(LocalFileTreeItem.new(item));
-          });
+        for (const abspath of paths) {
+          const element = await this._parse(abspath);
+          if (element) items.push(element);
+        }
       }
     } catch {}
     this._files.set(folder, items);
     return items;
+  }
+
+  /** Parse, filter, and build a single cached item, or return undefined if unsupported. */
+  private static async _parse(abspath: string): Promise<LocalFileTreeItem | undefined> {
+    let meta: IAudioMetadata;
+    try {
+      meta = await parseFile(abspath, { duration: true, skipCovers: true });
+    } catch {
+      return;
+    }
+
+    const { common, format } = meta;
+    if (!format.container || !supportedType.has(format.container) || format.codecProfile?.startsWith("AAC"))
+      return;
+
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    const filename = abspath.split(/[\\/]/).pop()!;
+    const item = {
+      filename,
+      abspath,
+      container: format.container,
+      itemType: <const>"l",
+      name: common.title || filename,
+      alia: [],
+      id: 0,
+      al: { id: 0, name: common.album ?? "", picUrl: "" },
+      ar: (common.artists ?? [common.artist ?? ""]).map((name) => ({ name, id: 0 })),
+      dt: format.duration ? format.duration * 1000 : 480000,
+      mv: undefined,
+    };
+
+    return LocalFileTreeItem.new(item);
+  }
+
+  /** Add a single parsed audio file to its folder cache, guarding against duplicates. */
+  static async addFile(folder: string, abspath: string): Promise<void> {
+    const element = await this._parse(abspath);
+    if (!element) return;
+    const files = this._files.get(folder) ?? [];
+    if (!files.some((file) => file.data.abspath === abspath)) files.push(element);
+    this._files.set(folder, files);
+  }
+
+  /** Remove a file by abspath from every folder cache that holds it. */
+  static removeFile(abspath: string): void {
+    for (const [folder, files] of this._files) {
+      const next = files.filter((file) => file.data.abspath !== abspath);
+      if (next.length !== files.length) this._files.set(folder, next);
+    }
   }
 
   static async refreshLibrary(element: LocalLibraryTreeItem, hard?: boolean): Promise<readonly PlayTreeItemData[]> {

@@ -1,6 +1,7 @@
 export * from "./local.js";
 export * from "./queue.js";
 export * from "./songs.js";
+export * from "./watcher.js";
 
 import type { LocalFileTreeItem, LocalFileTreeItemData, QueueItemTreeItem, QueueItemTreeItemData } from "./index.js";
 import type { ThemeIcon, TreeItem } from "vscode";

@@ -2,8 +2,8 @@ import type { LocalFileTreeItem, LocalLibraryTreeItem } from "../treeview/index.
 import { Uri, commands, env, window } from "vscode";
 import type { ExtensionContext } from "vscode";
 import { IPC } from "../utils/index.js";
-import { SETTING_DIR } from "../constant/index.js";
-import { LocalProvider, SongItemTreeItem, SongsProvider } from "../treeview/index.js";
+import { MUSIC_CACHE_DIR, SETTING_DIR } from "../constant/index.js";
+import { LibraryWatcher, LocalProvider, SongItemTreeItem, SongsProvider } from "../treeview/index.js";
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
@@ -34,6 +34,14 @@ export async function initLocal(context: ExtensionContext): Promise<void> {
   // Scan every library folder eagerly so the Songs view is populated.
   void LocalProvider.scanAll();
 
+  // Watch the cache directory and every registered folder so external changes
+  // refresh the tree and the Songs view automatically.
+  const watcher = LibraryWatcher.getInstance();
+  watcher.start(MUSIC_CACHE_DIR);
+  for (const folder of LocalProvider.folders) watcher.start(folder);
+  // Disposed when the extension deactivates.
+  context.subscriptions.push({ dispose: () => watcher.disposeAll() });
+
   context.subscriptions.push(
     commands.registerCommand("0rhxplayer.newLocalLibrary", async () => {
       const path = (
@@ -43,6 +51,7 @@ export async function initLocal(context: ExtensionContext): Promise<void> {
       const folders = await LocalProvider.addFolder(path);
       if (folders) {
         await writeLibraries(folders);
+        LibraryWatcher.getInstance().start(path);
         void LocalProvider.scanAll();
       }
     }),
@@ -52,6 +61,7 @@ export async function initLocal(context: ExtensionContext): Promise<void> {
     commands.registerCommand("0rhxplayer.deleteLocalLibrary", ({ label }: LocalLibraryTreeItem) => {
       const folders = LocalProvider.deleteFolder(label);
       if (folders !== undefined) void writeLibraries(folders);
+      LibraryWatcher.getInstance().disposeFolder(label);
       void LocalProvider.scanAll();
     }),
 
