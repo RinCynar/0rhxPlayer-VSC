@@ -62,6 +62,8 @@ export async function initIPC(context: ExtensionContext): Promise<void> {
         BUTTON_MANAGER.buttonLyric(lyric?.[LyricType.ori]);
         return LyricViewProvider.index(data.idx);
       }
+      case IPCPlayer.lyricChar:
+        return LyricViewProvider.char(data.idx, data.char);
       case IPCPlayer.pause:
         BUTTON_MANAGER.buttonPlay(false);
         return;

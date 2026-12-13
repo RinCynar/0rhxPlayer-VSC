@@ -50,6 +50,17 @@ export function posHandler(pos: number): void {
       STATE.lyric.idx = r;
       IPC_SRV.broadcast({ t: IPCPlayer.lyricIndex, idx: Math.max(0, r) });
     }
+    const chars = STATE.lyric.chars?.[Math.max(0, r)];
+    let char = 0;
+    if (chars && chars.length > 0) {
+      let c = 0;
+      while (c < chars.length && chars[c].t <= lpos) c++;
+      char = Math.min(c, chars.length);
+      if (STATE.lyric.char !== char) {
+        STATE.lyric.char = char;
+        IPC_SRV.broadcast({ t: IPCPlayer.lyricChar, idx: Math.max(0, r), char });
+      }
+    }
   }
 }
 
@@ -99,7 +110,7 @@ abstract class PlayerBase {
 
     // Local player: lyric comes from the synchronized lyrics embedded in the audio file.
     const lyric = data.url ? ((await getEmbeddedLyric(data.url)) ?? defaultLyric) : defaultLyric;
-    Object.assign(STATE.lyric, lyric, { idx: 0 });
+    Object.assign(STATE.lyric, lyric, { idx: 0, char: 0 });
     IPC_SRV.broadcast({ t: IPCPlayer.lyric, lyric });
 
     this._loaded?.();

@@ -159,6 +159,11 @@ export namespace NeteaseTypings {
     time: readonly number[];
     text: readonly [string, string, string][];
     user: [LyricUser?, LyricUser?];
+    // Optional per-character timing, one entry per line aligned with text by index.
+    // Each entry lists the original-text chars of that line with their onset time in seconds.
+    chars?: readonly (readonly { char: string; t: number }[] | undefined)[];
+    // Optional speaker label (Enhanced-LRC `[Label]:`), one entry per line aligned with text by index.
+    speaker?: (string | undefined)[];
   };
 
   export type CommentRet = {

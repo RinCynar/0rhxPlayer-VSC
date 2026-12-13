@@ -26,6 +26,7 @@ export const enum IPCPlayer {
   previous = "215",
   speed = "216",
   seek = "217",
+  lyricChar = "218",
 }
 
 // 3xx

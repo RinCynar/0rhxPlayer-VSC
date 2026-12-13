@@ -44,13 +44,14 @@ export type IPCServerMsg =
         item: NeteaseTypings.SongsItem;
         pos: number;
         playing: boolean;
-        lyric: NeteaseTypings.LyricData & { delay: number; idx: number };
+        lyric: NeteaseTypings.LyricData & { delay: number; idx: number; char: number };
       }
     >
   | IPCMsg<IPCPlayer.end, { fail?: true; pause?: boolean; reloadNseek?: number }>
   | IPCMsg<IPCPlayer.loaded>
   | IPCMsg<IPCPlayer.lyric, { lyric: NeteaseTypings.LyricData }>
   | IPCMsg<IPCPlayer.lyricIndex, { idx: number }>
+  | IPCMsg<IPCPlayer.lyricChar, { idx: number; char: number }>
   | IPCMsg<IPCPlayer.pause>
   | IPCMsg<IPCPlayer.play>
   | IPCMsg<IPCPlayer.stop>

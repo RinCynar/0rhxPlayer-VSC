@@ -20,6 +20,9 @@ const html = `<!DOCTYPE html>
     .line.active { opacity: 1; }
     .ori { font-size: 14px; color: var(--vscode-foreground); }
     .line.active .ori { color: var(--vscode-textLink-foreground); font-weight: 600; }
+    /* Karaoke: sung chars at/before the tick index are bright, later chars are dimmed. */
+    .line.active .ori .k-on { color: var(--vscode-textLink-foreground); font-weight: 600; }
+    .line.active .ori .k-off { color: var(--vscode-foreground); opacity: 0.4; }
     .tra { display: block; font-size: 12px; opacity: 0.55; color: var(--vscode-foreground); }
     .empty { padding: 24px; text-align: center; color: var(--vscode-descriptionForeground); }
   </style>
@@ -31,11 +34,22 @@ const html = `<!DOCTYPE html>
       const vscode = acquireVsCodeApi();
       const container = document.getElementById("lyric");
       let texts = [];
+      let chars = [];
       let current = 0;
       let firstRender = true;
+      let activeCharSpans = [];
+
+      // Refresh only the active line's karaoke highlight. The char index counts
+      // chars at/before the playback position: those are sung, the rest not yet.
+      function renderActiveKaraoke(charIdx) {
+        activeCharSpans.forEach((el, i) => {
+          el.className = i < charIdx ? "k-on" : "k-off";
+        });
+      }
 
       function render() {
         container.innerHTML = "";
+        activeCharSpans = [];
         // Skip placeholder lines ("~") so no ghost lyric row is shown.
         const visible = [];
         const indexMap = [];
@@ -60,7 +74,21 @@ const html = `<!DOCTYPE html>
           div.className = "line" + (i === cur ? " active" : "");
           const ori = document.createElement("span");
           ori.className = "ori";
-          ori.textContent = visible[i][0] || "";
+          const lineIdx = indexMap[i];
+          const lineChars = chars && chars[lineIdx];
+          if (i === cur && lineChars && lineChars.length) {
+            // Active line with per-char timing: build one span per character so a
+            // tick updates only these classes instead of rebuilding the whole DOM.
+            lineChars.forEach((c) => {
+              const s = document.createElement("span");
+              s.textContent = c.char;
+              s.className = "k-off";
+              ori.appendChild(s);
+              activeCharSpans.push(s);
+            });
+          } else {
+            ori.textContent = visible[i][0] || "";
+          }
           div.appendChild(ori);
           const tra = visible[i][1];
           if (tra) {
@@ -88,6 +116,7 @@ const html = `<!DOCTYPE html>
         if (!data) return;
         if (data.command === "lyric") {
           texts = data.lyric && data.lyric.text ? data.lyric.text : [];
+          chars = data.lyric && data.lyric.chars ? data.lyric.chars : [];
           current = 0;
           firstRender = true;
           render();
@@ -95,6 +124,10 @@ const html = `<!DOCTYPE html>
           if (typeof data.idx === "number" && data.idx !== current) {
             current = data.idx;
             render();
+          }
+        } else if (data.command === "char") {
+          if (typeof data.idx === "number" && typeof data.char === "number" && data.idx === current) {
+            renderActiveKaraoke(data.char);
           }
         }
       });
@@ -111,6 +144,8 @@ export class LyricViewProvider implements WebviewViewProvider {
 
   private static _lastIdx = 0;
 
+  private static _lastChar = -1;
+
   resolveWebviewView(view: WebviewView): void {
     view.webview.options = { enableScripts: true };
     view.webview.html = html;
@@ -119,6 +154,9 @@ export class LyricViewProvider implements WebviewViewProvider {
     if (LyricViewProvider._last) {
       view.webview.postMessage({ command: "lyric", lyric: LyricViewProvider._last });
       view.webview.postMessage({ command: "index", idx: LyricViewProvider._lastIdx });
+      if (LyricViewProvider._lastChar >= 0) {
+        view.webview.postMessage({ command: "char", idx: LyricViewProvider._lastIdx, char: LyricViewProvider._lastChar });
+      }
     }
   }
 
@@ -130,5 +168,11 @@ export class LyricViewProvider implements WebviewViewProvider {
   static index(idx: number): void {
     LyricViewProvider._lastIdx = idx;
     LyricViewProvider._view?.webview.postMessage({ command: "index", idx });
+  }
+
+  static char(idx: number, char: number): void {
+    LyricViewProvider._lastIdx = idx;
+    LyricViewProvider._lastChar = char;
+    LyricViewProvider._view?.webview.postMessage({ command: "char", idx, char });
   }
 }
