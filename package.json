@@ -2,7 +2,7 @@
   "name": "0rhxplayer",
   "displayName": "0rhxPlayer",
   "description": "0rhxPlayer - local music player for VS Code",
-  "version": "1.0.2",
+  "version": "1.0.4",
   "publisher": "RinCynar",
   "private": true,
   "preview": false,

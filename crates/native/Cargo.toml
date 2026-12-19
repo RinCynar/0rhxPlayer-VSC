@@ -1,6 +1,6 @@
 [package]
 name = "rhxplayer-native"
-version = "1.0.2"
+version = "1.0.4"
 authors = ["RinCynar"]
 build = "build.rs"
 edition = "2021"

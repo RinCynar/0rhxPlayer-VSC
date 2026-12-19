@@ -1,5 +1,15 @@
 # Change Log
 
+## [1.0.4] - 2026-12-19
+
+### Function
+- Word-level (karaoke) lyric highlighting
+- Japanese (ja) localization
+- Playback settings: volume, playback speed, lyric delay, and lyric font size
+- Incremental library watching: the library view updates as files are added, changed, or removed without a full rescan
+
+---
+
 ## [1.0.2] - 2026-10-07
 
 ### Function
